@@ -1,0 +1,52 @@
+service: notifications-service
+
+frameworkVersion: '4'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - sns:Publish
+            - sns:Subscribe
+          Resource:
+            - Ref: SNSNotificationsTopic
+
+functions:
+  sqsProcessor:
+    handler: handler.sqsProcessor
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt: [NotificationsQueue, Arn]
+    environment:
+      MY_SNS_TOPIC_ARN: 
+        Ref: SNSNotificationsTopic
+
+resources:
+  Resources:
+    # Cola SQS
+    NotificationsQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: SQSQueueNotifications
+        RedrivePolicy:
+          deadLetterTargetArn:
+            Fn::GetAtt: [NotificationsDLQ, Arn]
+          maxReceiveCount: 5
+
+    # Cola DLQ
+    NotificationsDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: SQSQueueNotificationsDLQ
+
+    # Tópico SNS
+    SNSNotificationsTopic:
+      Type: AWS::SNS::Topic
+      Properties:
+        TopicName: SNSNotificationsTopic
