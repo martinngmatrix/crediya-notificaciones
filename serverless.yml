@@ -11,10 +11,9 @@ provider:
       statements:
         - Effect: Allow
           Action:
-            - sns:Publish
-            - sns:Subscribe
-          Resource:
-            - Ref: SNSNotificationsTopic
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource: "*"
 
 functions:
   sqsProcessor:
@@ -24,8 +23,7 @@ functions:
           arn:
             Fn::GetAtt: [NotificationsQueue, Arn]
     environment:
-      MY_SNS_TOPIC_ARN: 
-        Ref: SNSNotificationsTopic
+      SES_FROM_EMAIL: "marting.ng.96@gmail.com"
 
 resources:
   Resources:
@@ -44,9 +42,3 @@ resources:
       Type: AWS::SQS::Queue
       Properties:
         QueueName: SQSQueueNotificationsDLQ
-
-    # Tópico SNS
-    SNSNotificationsTopic:
-      Type: AWS::SNS::Topic
-      Properties:
-        TopicName: SNSNotificationsTopic
